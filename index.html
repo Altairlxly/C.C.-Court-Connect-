@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#070b14">
+  <title>CourtConnect | Find your next game</title>
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css"
+    rel="stylesheet"
+    integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg api-nav">
+    <div class="container-xxl px-3">
+      <a class="navbar-brand" href="#home"><span class="api-brand-mark">C</span>CourtConnect</a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#siteNav" aria-controls="siteNav" aria-expanded="false" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button>
+      <div class="collapse navbar-collapse" id="siteNav">
+        <div class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
+          <a class="nav-link" href="#venues">Find Courts</a>
+          <a class="nav-link" href="#open-play">Open Play</a>
+          <a class="nav-link" href="#dashboard" data-auth-link>My Dashboard</a>
+          <a class="nav-link" href="#manager" data-manager-link hidden>Manage Venue</a>
+          <a class="nav-link" href="#login" data-signed-out>Sign in</a>
+          <a class="btn btn-primary btn-sm" href="#register" data-signed-out>Create account</a>
+          <button class="btn btn-outline-secondary btn-sm" type="button" data-signout hidden>Sign out</button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="api-shell">
+    <div id="alert" class="api-alert" role="status" aria-live="polite"></div>
+    <div id="app"><div class="text-center py-5"><div class="spinner-border text-warning" role="status"><span class="visually-hidden">Loading</span></div><p class="mt-3 text-secondary">Loading CourtConnect…</p></div></div>
+  </main>
+  <footer class="api-footer"><div class="container-xxl px-0"><strong>CourtConnect</strong> <span class="ms-2">Find a court. Find your game.</span><span class="float-end">Student project demo</span></div></footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js" integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IE0hB0Gzo9y5Bp9mYanr8Bu" crossorigin="anonymous"></script>
+  <script>
+
+  const API = 'api/index.php';
+
+
+  const app = document.getElementById('app');
+
+
+  const alertBox = document.getElementById('alert');
+
+
+  const state = { csrf: '', user: null, editSession: null, courtDate: '', filter: {venues:{},games:{}} };
+
+
+  const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+
+  const money = (value) => '₱' + Number(value || 0).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});
+
+  const dateText = (value, options={dateStyle:'medium',timeStyle:'short'}) => new Date(String(value).replace(' ','T')).toLocaleString('en-PH',options);
+
+  const dateInput = (value) => {const d=new Date(String(value).replace(' ','T'));
+    return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16)};
+
+  const post = async (action,data={}) => {
+    const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':state.csrf},body:JSON.stringify({action,...data})});
+
+    const result=await response.json();
+     if(!response.ok||!result.ok) throw new Error(result.error||'The request did not complete.');
+     return result;
+
+  };
+
+  const get = async (action,params={}) => {
+    const query=new URLSearchParams({action,...params});
+    const response=await fetch(`${API}?${query}`);
+    const result=await response.json();
+    if(!response.ok||!result.ok)throw new Error(result.error||'Could not load this page.');
+    return result;
+
+  };
+
+  function notify(message,type='success'){alertBox.textContent=message;
+    alertBox.className=`api-alert show ${type}`;
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+  function updateNav(){document.querySelectorAll('[data-signed-out]').forEach(el=>el.hidden=!!state.user);
+    document.querySelector('[data-signout]').hidden=!state.user;
+    document.querySelector('[data-manager-link]').hidden=state.user?.role!=='manager';
+    document.querySelector('[data-auth-link]').hidden=!state.user;
+  }
+  function empty(title,copy,link=''){return `<div class="border rounded-3 bg-white p-4 text-center text-secondary"><h3 class="h5 text-dark">${esc(title)}</h3><p class="small mb-2">${esc(copy)}</p>${link}</div>`;
+  }
+
+  function home(){return `<section class="api-hero"><div><div class="api-eyebrow">YOUR NEXT GAME STARTS HERE</div><h1>Find your court.<br><span>Find your people.</span></h1><p>Book a court for your crew or join an open game nearby. Pick a sport, find a time, and get back on the court.</p><div class="d-flex gap-2 flex-wrap"><a class="btn btn-primary" href="#venues">Explore courts →</a><a class="btn btn-outline-secondary" href="#open-play">Find a game →</a></div><div class="d-flex gap-4 mt-4 api-steps"><div><strong>01</strong><small>Find a venue</small></div><div><strong>02</strong><small>Pick your time</small></div><div><strong>03</strong><small>Get in the game</small></div></div></div><div class="api-art" aria-label="Neon illustration of a sports court"><div class="api-court"></div><span class="api-art-label">GOOD GAMES HAPPEN HERE</span></div></section><section class="api-section" id="venues"><div class="api-section-title"><div><div class="api-eyebrow">BOOK A COURT</div><h2>Explore courts</h2></div><a href="#venues" class="api-text-link">Browse all courts ↓</a></div><div id="home-venues-content"><p class="text-secondary">Loading courts…</p></div></section><section class="api-section" id="open-play"><div class="api-section-title"><div><div class="api-eyebrow">MEET YOUR NEXT TEAMMATES</div><h2>Find a game</h2></div><a href="#open-play" class="api-text-link">See open plays ↓</a></div><div id="home-open-play-content"><p class="text-secondary">Loading games…</p></div></section>`;
+  }
+  async function renderHome(){app.innerHTML=home();
+    await Promise.all([renderVenues(state.filter.venues||{},'home-venues-content'),renderOpenPlay(state.filter.games||{},'home-open-play-content')]);
+  }
+  async function renderVenues(filters={},targetId="app"){
+    state.filter.venues=filters;
+     const result=await get('venues',filters);
+
+    const target=document.getElementById(targetId)||app;
+     target.innerHTML=`<form class="row g-2 bg-white border rounded-3 p-3 mb-4" data-filter="venues"><div class="col-12 col-md"><input class="form-control" name="q" placeholder="Court, venue, or sport" value="${esc(filters.q||'')}"></div><div class="col-6 col-md-3"><input class="form-control" name="city" placeholder="City" value="${esc(filters.city||'')}"></div><div class="col-6 col-md-2"><select class="form-select" name="sport"><option value="">All sports</option>${result.sports.map(s=>`<option ${filters.sport===s?'selected':''}>${esc(s)}</option>`).join('')}</select></div><div class="col-12 col-md-auto"><button class="btn btn-primary w-100">Search courts</button></div></form>${result.courts.length?`<div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">${result.courts.map(c=>`<div class="col"><article class="api-card"><div class="api-venue-photo">${c.image_url?`<img src="${esc(c.image_url)}" alt="${esc(c.venue_name)}" loading="lazy">`:`<div class="api-venue-placeholder">▤</div>`}<span class="api-tag">${esc(c.sport)}</span></div><div class="api-card-body"><div class="small text-secondary">⌖ ${esc(c.city)}</div><h3>${esc(c.venue_name)}</h3><p class="api-court-name">COURT · ${esc(c.court_name)} <span>· ${esc(c.surface||'Court')}</span></p><p>${esc(c.address)}</p><div class="d-flex justify-content-between align-items-center"><strong>${money(c.hourly_rate)}<small class="text-secondary"> / hour</small></strong><a class="btn btn-primary btn-sm" href="#court/${c.court_id}">Availability →</a></div></div></article></div>`).join('')}</div>`:empty('No courts match those filters','Try another city or sport, or clear your search.',`<a href="#venues">Show all courts →</a>`)}`;
+
+  }
+  async function renderCourt(id){const date=state.courtDate||new Date().toLocaleDateString('en-CA');
+    const data=await get('court',{id,date});
+    const c=data.court;
+    app.innerHTML=`<div class="mb-3"><a href="#venues" class="link-warning">Courts</a><span class="text-secondary mx-2">/</span>${esc(c.VenueName)}</div><div class="api-grid"><section><div class="api-art mb-4">${c.ImageURL?`<img class="api-detail-photo" src="${esc(c.ImageURL)}" alt="${esc(c.VenueName)}">`:`<div class="api-court"></div>`}<span class="badge text-bg-light position-absolute top-0 start-0 m-4">${esc(c.Sport)}</span></div><div class="api-eyebrow">${esc(c.City)} · ${esc(c.Sport)}</div><h1 class="display-6 fw-bold">${esc(c.CourtName)}</h1><h2 class="h5 text-secondary">${esc(c.VenueName)}</h2><p class="text-secondary">${esc(c.VenueDescription||'A community sports venue ready for your next game.')}</p><div class="row g-2 mt-3"><div class="col"><div class="border rounded-3 bg-white p-3"><small class="api-eyebrow">LOCATION</small><div class="small fw-semibold">${esc(c.Address)}, ${esc(c.City)}</div></div></div><div class="col"><div class="border rounded-3 bg-white p-3"><small class="api-eyebrow">RATE</small><div class="small fw-semibold">${money(c.HourlyRate)} per hour</div></div></div></div></section><aside class="api-card p-4"><div class="api-eyebrow">BOOK A RENTAL</div><h2 class="h4 mt-2">Choose your time</h2><form data-filter="court-date" class="mb-3"><label class="form-label small fw-semibold">Date<input class="form-control" type="date" name="date" min="${new Date().toLocaleDateString('en-CA')}" value="${esc(date)}"></label><button class="btn btn-outline-secondary btn-sm w-100">Show available times</button></form>${data.slots.length?`<form data-action="book"><input type="hidden" name="court_id" value="${c.CourtID}"><input type="hidden" name="date" value="${esc(date)}"><label class="form-label small fw-semibold">Start time<select class="form-select" name="time">${data.slots.map(t=>`<option value="${esc(t)}">${new Date(`2000-01-01T${t}`).toLocaleTimeString('en-PH',{hour:'numeric',minute:'2-digit'})}</option>`).join('')}</select></label><label class="form-label small fw-semibold">Rental length<select class="form-select" name="hours">${[1,2,3,4].map(h=>`<option value="${h}">${h} hour${h>1?'s':''} · ${money(c.HourlyRate*h)}</option>`).join('')}</select></label>${state.user?.role==='player'?'<button class="btn btn-primary w-100">Confirm booking →</button>':`<a class="btn btn-primary w-100" href="#login">Sign in to book →</a>`}<small class="d-block text-secondary text-center mt-2">No payment is processed in this demo.</small></form>`:empty('No start times available','Choose another date to view open times.')}</aside></div>`;
+  }
+  async function renderOpenPlay(filters={},targetId="app"){
+    state.filter.games=filters;
+    const result=await get('open-play',filters);
+
+    const cards=result.sessions.map(s=>{const taken=Number(s.joined_count||0),remaining=Math.max(0,Number(s.MaxPlayers)-taken),joined=!!state.user&&s.roster.some(p=>Number(p.PlayerID)===Number(state.user.id));return `<div class="col"><article class="api-card p-3"><div class="d-flex justify-content-between"><span class="api-tag">${esc(s.Sport)}</span><span class="badge text-bg-light">${taken}/${s.MaxPlayers} spots</span></div><h3 class="mt-3">${esc(s.Title)}</h3><p>${esc(s.VenueName)} · ${esc(s.City)}</p><p>${esc(s.CourtName)} · ${dateText(s.StartsAt)}–${new Date(String(s.EndsAt).replace(' ','T')).toLocaleTimeString('en-PH',{hour:'numeric',minute:'2-digit'})}</p>${s.Description?`<p>${esc(s.Description)}</p>`:''}<hr><div class="small fw-semibold">Who's playing</div><div class="api-roster">${s.roster.length?s.roster.map(p=>`<span>${esc(p.name)}${Number(p.slots)>1?' ×'+p.slots:''}</span>`).join(''):'<span>No players yet — be first to join.</span>'}</div><div class="d-flex align-items-center justify-content-between border-top pt-3 mt-2"><div><strong>${money(s.PricePerPlayer)}</strong><small class="text-secondary"> / spot</small><div class="small ${remaining?'text-success':'text-danger'}">${remaining} available</div></div>${remaining===0?'<button class="btn btn-secondary btn-sm" disabled>Full</button>':joined?'<span class="badge text-bg-success">Joined</span>':state.user?.role==='player'?`<form data-action="join_openplay" class="d-flex gap-2"><input type="hidden" name="session_id" value="${s.SessionID}"><select class="form-select form-select-sm" name="slots" aria-label="Number of spots">${Array.from({length:Math.min(4,remaining)},(_,i)=>`<option value="${i+1}">${i+1} spot${i?'s':''}</option>`).join('')}</select><button class="btn btn-primary btn-sm">Join →</button></form>`:`<a class="btn btn-primary btn-sm" href="#login">Sign in to join</a>`}</div></article></div>`;}).join('');
+
+    const target=document.getElementById(targetId)||app;
+     target.innerHTML=`<form class="row g-2 bg-white border rounded-3 p-3 mb-4" data-filter="open-play"><div class="col-12 col-md-4"><input class="form-control" name="date" type="date" min="${new Date().toLocaleDateString('en-CA')}" value="${esc(filters.date||'')}"></div><div class="col-6 col-md-4"><input class="form-control" name="city" placeholder="City" value="${esc(filters.city||'')}"></div><div class="col-6 col-md-2"><select class="form-select" name="sport"><option value="">All sports</option>${result.sports.map(s=>`<option ${filters.sport===s?'selected':''}>${esc(s)}</option>`).join('')}</select></div><div class="col-12 col-md-2"><button class="btn btn-primary w-100">Find games</button></div></form>${cards?`<div class="row row-cols-1 row-cols-lg-2 g-3">${cards}</div>`:empty('No upcoming open plays found','Try changing your filters or check back later.',state.user?.role==='manager'?'<a href="#manager">Post an open play →</a>':'')}`;
+
+  }
+  function authPage(register=false){app.innerHTML=`<section class="api-form-card"><div class="api-eyebrow">${register?'GET STARTED':'GOOD TO SEE YOU'}</div><h1 class="mt-2">${register?'Create your account':'Sign in'}</h1><p class="text-secondary small">${register?'A few details, then you are ready to play.':'Enter your account details below.'}</p><form data-action="${register?'register':'login'}" class="vstack gap-3">${register?'<label class="form-label small fw-semibold">Full name<input class="form-control mt-1" required name="name" maxlength="100"></label>':''}<label class="form-label small fw-semibold">Email address<input class="form-control mt-1" type="email" required name="email" autocomplete="email"></label><label class="form-label small fw-semibold">Password<input class="form-control mt-1" type="password" required name="password" minlength="8"></label>${register?'<label class="form-label small fw-semibold">Account type<select class="form-select mt-1" name="role"><option value="player">Player</option><option value="manager">Facility manager</option></select></label>':''}<button class="btn btn-primary">${register?'Create account':'Sign in'} →</button></form><p class="text-center small text-secondary mt-4">${register?'Already have an account? <a href="#login">Sign in</a>':'New to CourtConnect? <a href="#register">Create an account</a>'}</p></section>`;
+  }
+  const activityCard=(item,kind='booking',past=false)=>{const date=item.StartsAt||item.starts_at;
+    const sport=item.Sport||item.sport;
+    const title=kind==='booking'?`${item.CourtName||item.court_name} at ${item.VenueName||item.venue_name}`:(item.Title||item.title);
+    const ref=item.ReferenceCode||item.reference_code||'';
+    const amount=item.TotalAmount||item.total_amount||0;
+    const id=item.BookingID||item.id;
+    return `<article class="api-row"><div><span class="api-tag">${esc(sport)} · ${kind==='booking'?'COURT RENTAL':'OPEN PLAY'}</span><h3 class="h6 mt-2 mb-1">${esc(title)}</h3><div class="api-small">${dateText(date)} · ${past?esc(item.Status||item.status||item.SessionStatus||'Past'):''}</div><small class="text-secondary">Receipt ${esc(ref)} · ${money(amount)}</small></div>${!past&&kind==='booking'?`<button class="btn btn-outline-secondary btn-sm" data-action="cancel_booking" data-id="${id}">Cancel</button>`:!past?`<button class="btn btn-outline-secondary btn-sm" data-action="leave_openplay" data-id="${item.SessionID||item.session_id}">Leave game</button>`:''}</article>`;
+  };
+
+  async function renderDashboard(){const d=await get('dashboard');
+    if(d.role==='manager'){location.hash='#manager';
+      return;
+  }app.innerHTML=`<div class="d-flex flex-wrap align-items-end justify-content-between gap-3 py-3"><div><div class="api-eyebrow">PLAYER DASHBOARD</div><h1 class="display-6 fw-bold mt-2">Hey, ${esc(d.profile.FullName)}.</h1><p class="text-secondary mb-0">Your games, reservations, and receipts are in one place.</p></div><a class="btn btn-primary" href="#venues">Book a court →</a></div><ul class="nav nav-tabs mt-3"><li class="nav-item"><a class="nav-link active" href="#upcoming">Upcoming</a></li><li class="nav-item"><a class="nav-link" href="#activity">Past activity</a></li><li class="nav-item"><a class="nav-link" href="#profile">Profile</a></li></ul><section id="upcoming" class="api-section"><div class="api-section-title"><div><div class="api-eyebrow">ON YOUR CALENDAR</div><h2>Upcoming bookings</h2></div></div>${d.upcomingBookings.length?d.upcomingBookings.map(x=>activityCard(x,'booking')).join(''):empty('No court rentals are coming up yet','Find an available court and book your first time.','<a href="#venues">Find a court →</a>')}<h2 class="h5 fw-bold mt-4">Open-play games</h2>${d.upcomingGames.length?d.upcomingGames.map(x=>activityCard(x,'game')).join(''):empty('No upcoming open plays','Find a game and join the roster.','<a href="#open-play">Browse games →</a>')}</section><section id="activity" class="api-section"><div class="api-eyebrow">YOUR GAME HISTORY</div><h2 class="h3 fw-bold">Past activity & receipts</h2>${[...d.pastBookings.map(x=>activityCard(x,'booking',true)),...d.pastGames.map(x=>activityCard(x,'game',true))].join('')||empty('No past activity yet','Completed and cancelled items will appear here.')}</section><section id="profile" class="api-section"><div class="api-eyebrow">A LITTLE ABOUT YOU</div><h2 class="h3 fw-bold">Your player profile</h2><form data-action="profile" class="row g-3 bg-white border rounded-3 p-3"><div class="col-md-6"><label class="form-label small fw-semibold">Display name<input class="form-control" name="name" required value="${esc(d.profile.FullName)}"></label></div><div class="col-md-6"><label class="form-label small fw-semibold">Avatar image URL<input class="form-control" type="url" name="avatar_url" value="${esc(d.profile.AvatarURL||'')}"></label></div><div class="col-md-6"><label class="form-label small fw-semibold">Preferred sports<input class="form-control" name="preferred_sports" value="${esc(d.profile.PreferredSports||'')}"></label></div><div class="col-md-6"><label class="form-label small fw-semibold">Skill level<select class="form-select" name="skill_level">${['any','beginner','intermediate','advanced'].map(x=>`<option ${d.profile.SkillLevel===x?'selected':''}>${x}</option>`).join('')}</select></label></div><div class="col-12"><button class="btn btn-primary btn-sm">Save profile</button></div></form></section>`;
+  }
+  function venueForm(){return `<section class="api-form-card"><div class="api-eyebrow">FACILITY MANAGER</div><h1 class="mt-2">Create your venue</h1><p class="text-secondary small">Add your venue details first. You can then add courts and publish open-play games.</p><form data-action="create_venue" class="row g-3"><div class="col-md-6"><label class="form-label small fw-semibold">Venue name<input class="form-control" required name="name"></label></div><div class="col-md-6"><label class="form-label small fw-semibold">Address<input class="form-control" required name="address"></label></div><div class="col-md-6"><label class="form-label small fw-semibold">City<input class="form-control" required name="city"></label></div><div class="col-12"><label class="form-label small fw-semibold">About your venue<textarea class="form-control" name="description" rows="3"></textarea></label><label class="form-label small fw-semibold">Venue picture path or image URL<input class="form-control" name="image_url" placeholder="assets/venues/my-court.jpg or https://…"><small class="text-secondary">Optional. Save the photo in assets/venues or paste a direct image link.</small></label></div><div class="col-12"><button class="btn btn-primary">Save venue →</button></div></form></section>`;
+  }
+  async function renderManager(){const result=await get('dashboard');
+    if(result.role!=='manager'){location.hash='#dashboard';
+      return;
+  }const d=result.data;
+    if(!d.venue){app.innerHTML=venueForm();
+      return;
+  }const venue=d.venue;
+    const edit=d.sessions.find(x=>Number(x.SessionID)===Number(state.editSession));
+    app.innerHTML=`<div class="d-flex flex-wrap justify-content-between align-items-end py-3"><div><div class="api-eyebrow">FACILITY MANAGER</div><h1 class="display-6 fw-bold mt-2">${esc(venue.VenueName)}</h1><p class="text-secondary">${esc(venue.Address)} · ${esc(venue.City)}</p></div><div class="d-flex align-items-center gap-2 flex-wrap"><span class="badge text-bg-success">VENUE DASHBOARD</span><button class="btn btn-outline-danger btn-sm" data-action="clear_listings" data-id="all">Remove all courts & games</button></div></div><form data-action="update_venue_image" class="api-image-form row g-2 align-items-end mb-3"><div class="col"><label class="form-label small fw-semibold mb-1">Venue picture path or image URL<input class="form-control form-control-sm" name="image_url" value="${esc(venue.ImageURL||'')}" placeholder="assets/venues/my-court.jpg or https://…"></label></div><div class="col-auto"><button class="btn btn-outline-secondary btn-sm">Save picture</button></div><small class="text-secondary">Optional. Use a file in assets/venues or a direct http/https image link. Clear the field to remove the picture.</small></form><nav class="nav nav-tabs mb-4 overflow-auto"><a class="nav-link" href="#overview">Overview</a><a class="nav-link" href="#courts">Courts</a><a class="nav-link" href="#open-plays">Open plays</a><a class="nav-link" href="#schedule">Blocked times</a><a class="nav-link" href="#rentals">Rentals</a></nav><div id="overview" class="row g-3 mb-4"><div class="col-md-4"><div class="api-card p-3"><small class="api-eyebrow">ACTIVE COURTS</small><div class="display-6 fw-bold">${d.courts.filter(x=>x.IsActive).length}</div></div></div><div class="col-md-4"><div class="api-card p-3"><small class="api-eyebrow">OPEN PLAY LISTINGS</small><div class="display-6 fw-bold">${d.sessions.length}</div></div></div><div class="col-md-4"><div class="api-card p-3"><small class="api-eyebrow">RENTAL ACTIVITY</small><div class="display-6 fw-bold">${d.rentals.filter(x=>x.Status==='confirmed').length}</div></div></div></div><section id="courts" class="api-section"><div class="api-section-title"><div><div class="api-eyebrow">YOUR FACILITY</div><h2>Courts & rental rates</h2></div></div><div class="api-grid"><div>${d.courts.map(c=>`<article class="api-row"><div><span class="api-tag">${esc(c.Sport)}</span><h3 class="h6 mt-2 mb-1">${esc(c.CourtName)}</h3><div class="api-small">${esc(c.Surface||'Court')} · ${money(c.HourlyRate)}/hour · ${c.IsActive?'Listed':'Paused'}</div></div><button class="btn btn-outline-secondary btn-sm" data-action="toggle_court" data-id="${c.CourtID}">${c.IsActive?'Pause listing':'Reactivate'}</button></article>`).join('')||empty('No courts yet','Add your first court to start taking reservations.')}</div><aside class="api-card p-3"><h3 class="h5">Add a court</h3><form data-action="add_court" class="vstack gap-2"><label class="small fw-semibold">Court name<input class="form-control" required name="name" placeholder="Court A"></label><label class="small fw-semibold">Sport<input class="form-control" required name="sport" placeholder="Basketball"></label><label class="small fw-semibold">Surface<input class="form-control" name="surface"></label><label class="small fw-semibold">Hourly rate<input class="form-control" type="number" min="0" step=".01" name="hourly_rate" value="500"></label><button class="btn btn-primary btn-sm">Add court</button></form></aside></div></section><section id="open-plays" class="api-section"><div class="api-section-title"><div><div class="api-eyebrow">BRING PLAYERS TOGETHER</div><h2>${edit?'Edit open play':'Open-play sessions'}</h2></div></div><div class="api-grid"><div>${d.sessions.map(s=>`<article class="api-row"><div><span class="api-tag">${esc(s.Sport)} · ${s.JoinedCount}/${s.MaxPlayers} spots</span><h3 class="h6 mt-2 mb-1">${esc(s.Title)}</h3><div class="api-small">${esc(s.CourtName)} · ${dateText(s.StartsAt)}<div class="api-roster">${(s.roster||[]).map(p=>`<span>${esc(p.name)}${Number(p.slots)>1?' ×'+p.slots:''}</span>`).join('')||'<span>No players yet</span>'}</div></div></div><div class="d-flex gap-2"><button class="btn btn-outline-primary btn-sm" data-edit-session="${s.SessionID}">Edit</button><button class="btn btn-outline-danger btn-sm" data-action="cancel_session" data-id="${s.SessionID}">Cancel</button></div></article>`).join('')||empty('No open plays yet','Create a game for players to join.')}</div><aside class="api-card p-3"><h3 class="h5">${edit?'Update game details':'Post an open play'}</h3><form data-action="save_session" class="vstack gap-2"><input type="hidden" name="session_id" value="${edit?.SessionID||''}"><label class="small fw-semibold">Title<input class="form-control" required name="title" value="${esc(edit?.Title||'')}"></label><label class="small fw-semibold">Court<select class="form-select" required name="court_id">${d.courts.filter(c=>c.IsActive||Number(c.CourtID)===Number(edit?.CourtID)).map(c=>`<option value="${c.CourtID}" ${Number(c.CourtID)===Number(edit?.CourtID)?'selected':''}>${esc(c.CourtName)} · ${esc(c.Sport)}</option>`).join('')}</select></label><label class="small fw-semibold">Starts<input class="form-control" type="datetime-local" required name="starts_at" value="${edit?dateInput(edit.StartsAt):''}"></label><label class="small fw-semibold">Ends<input class="form-control" type="datetime-local" required name="ends_at" value="${edit?dateInput(edit.EndsAt):''}"></label><label class="small fw-semibold">Price per player<input class="form-control" type="number" min="0" step=".01" name="price_per_player" value="${edit?.PricePerPlayer||0}"></label><label class="small fw-semibold">Player capacity<input class="form-control" type="number" min="1" max="100" name="max_players" value="${edit?.MaxPlayers||10}"></label><label class="small fw-semibold">Description<textarea class="form-control" name="description" rows="2">${esc(edit?.Description||'')}</textarea></label><button class="btn btn-primary btn-sm">${edit?'Save changes':'Publish open play'}</button>${edit?'<button class="btn btn-link btn-sm" type="button" data-clear-edit>Stop editing</button>':''}</form></aside></div></section><section id="schedule" class="api-section"><div class="api-section-title"><div><div class="api-eyebrow">KEEP YOUR CALENDAR ACCURATE</div><h2>Unavailable times</h2></div></div><div class="api-grid"><div>${d.blocks.map(b=>`<article class="api-row"><div><span class="badge text-bg-secondary">BLOCKED</span><h3 class="h6 mt-2">${esc(b.CourtName)} · ${esc(b.Reason)}</h3><div class="api-small">${dateText(b.StartsAt)} to ${dateText(b.EndsAt,{timeStyle:'short'})}</div></div><button class="btn btn-outline-secondary btn-sm" data-action="delete_block" data-id="${b.BlockID}">Remove</button></article>`).join('')||empty('No future blocked times','Maintenance blocks will appear here.')}</div><aside class="api-card p-3"><h3 class="h5">Block a court time</h3><form data-action="block_time" class="vstack gap-2"><label class="small fw-semibold">Court<select class="form-select" required name="court_id">${d.courts.map(c=>`<option value="${c.CourtID}">${esc(c.CourtName)}</option>`).join('')}</select></label><label class="small fw-semibold">Starts<input class="form-control" type="datetime-local" required name="starts_at"></label><label class="small fw-semibold">Ends<input class="form-control" type="datetime-local" required name="ends_at"></label><label class="small fw-semibold">Reason<input class="form-control" required name="reason"></label><button class="btn btn-primary btn-sm">Save blocked time</button></form></aside></div></section><section id="rentals" class="api-section"><div class="api-section-title"><div><div class="api-eyebrow">COURT BOOKINGS</div><h2>Rental activity</h2></div></div>${d.rentals.length?`<div class="table-responsive bg-white border rounded-3"><table class="table table-hover align-middle mb-0"><thead><tr><th>Player</th><th>Court</th><th>Date/time</th><th>Receipt</th><th>Status</th><th></th></tr></thead><tbody>${d.rentals.map(b=>`<tr><td>${esc(b.PlayerName)}<small class="d-block text-secondary">${esc(b.PlayerEmail)}</small></td><td>${esc(b.CourtName)}<small class="d-block text-secondary">${esc(b.Sport)}</small></td><td>${dateText(b.StartsAt)}</td><td>${esc(b.ReferenceCode)}<small class="d-block text-secondary">${money(b.TotalAmount)}</small></td><td>${esc(b.Status)}</td><td>${b.Status==='confirmed'&&new Date(String(b.StartsAt).replace(' ','T'))>new Date()?`<button class="btn btn-outline-secondary btn-sm" data-action="cancel_booking" data-id="${b.BookingID}">Cancel</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:empty('No rental reservations yet','Player bookings will be listed here.')}</section>`;
+  }
+async function render(){updateNav();
+    const route=location.hash.replace(/^#/, '')||'home';
+    try{if(route==='home'){await renderHome();
+        return;
+    }if(route==='venues'||route==='open-play'){await renderHome();
+        requestAnimationFrame(()=>document.getElementById(route)?.scrollIntoView({behavior:'smooth'}));
+        return;
+    }if(route.startsWith('court/')){await renderCourt(route.split('/')[1]);
+        return;
+    }if(route==='login'){authPage();
+        return;
+    }if(route==='register'){authPage(true);
+        return;
+    }if(route==='dashboard'){if(!state.user){location.hash='#login';
+          return;
+      }await renderDashboard();
+        return;
+    }if(route==='manager'){if(state.user?.role!=='manager'){location.hash='#login';
+          return;
+      }await renderManager();
+        return;
+    }await renderHome();
+  }catch(error){app.innerHTML=`<div class="alert alert-danger">${esc(error.message)}</div><a href="#home">Return home</a>`;
+  }}
+  document.addEventListener('submit',async(event)=>{const form=event.target;if(form.matches('[data-filter]')){event.preventDefault();const values=Object.fromEntries(new FormData(form));if(form.dataset.filter==='venues')await renderVenues(values,'home-venues-content');else if(form.dataset.filter==='open-play')await renderOpenPlay(values,'home-open-play-content');else if(form.dataset.filter==='court-date'){state.courtDate=values.date;await renderCourt(location.hash.split('/')[1]);}return;}if(!form.matches('[data-action]'))return;event.preventDefault();try{const values=Object.fromEntries(new FormData(form));const result=await post(form.dataset.action,values);if(result.user!==undefined){state.user=result.user;updateNav();location.hash=state.user?.role==='manager'?'#manager':'#dashboard';}else{notify(result.message||'Saved.');if(form.dataset.action==='save_session')state.editSession=null;await render();}}catch(error){notify(error.message,'error');}});
+
+  document.addEventListener('click',async(event)=>{const signout=event.target.closest('[data-signout]');if(signout){try{const result=await post('logout');state.user=result.user;updateNav();notify('You are signed out.');location.hash='#home';}catch(error){notify(error.message,'error');}return;}const edit=event.target.closest('[data-edit-session]');if(edit){state.editSession=edit.dataset.editSession;await renderManager();document.getElementById('open-plays')?.scrollIntoView();return;}if(event.target.closest('[data-clear-edit]')){state.editSession=null;await renderManager();return;}const actionButton=event.target.closest('[data-action][data-id]');if(actionButton){if(!confirm(actionButton.dataset.action==='clear_listings'?'Remove every court from public search and cancel all open-play games for this venue? Existing bookings, receipts, and player history will remain.':actionButton.dataset.action==='cancel_session'?'Cancel this open play? Its roster will remain in player history.':'Continue with this change?'))return;try{const result=await post(actionButton.dataset.action,{booking_id:actionButton.dataset.action==='cancel_booking'?actionButton.dataset.id:undefined,session_id:actionButton.dataset.action==='leave_openplay'||actionButton.dataset.action==='cancel_session'?actionButton.dataset.id:undefined,court_id:actionButton.dataset.action==='toggle_court'?actionButton.dataset.id:undefined,block_id:actionButton.dataset.action==='delete_block'?actionButton.dataset.id:undefined});notify(result.message);await render();}catch(error){notify(error.message,'error');}}});
+
+  window.addEventListener('hashchange',()=>{const route=location.hash.slice(1);if(['overview','courts','open-plays','schedule','rentals','upcoming','activity','profile'].includes(route)){document.getElementById(route)?.scrollIntoView({behavior:'smooth'});return;}state.filter={venues:{},games:{}};state.courtDate='';render();});
+
+  (async()=>{try{const init=await get('init');state.csrf=init.csrf;state.user=init.user;await render();}catch(error){app.innerHTML=`<div class="alert alert-danger"><strong>Could not start CourtConnect.</strong><br>${esc(error.message)}<br>Check that SQL Server is running and the database setup finished in SSMS.</div>`;}})();
+
+</script>
+</body>
+</html>
