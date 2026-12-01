@@ -1,11 +1,14 @@
 There's an order of things
 
 index.html
+
 config.php
+
 api/
   index.php
+	
 assets/
-  style.css
+  style.css,
   venues/
     CC.jpeg
 
